@@ -1,5 +1,16 @@
 /* Бухта. Рисунки и переходы */
 .coast{width:168px;max-width:80%;margin:0 auto 20px;display:block}
+.mobile-book{display:none}
+@media(max-width:760px){
+  body[data-page=detail]{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .mobile-book{display:flex;justify-content:space-between;align-items:center;gap:10px;position:fixed;bottom:0;inset-inline:0;z-index:4;background:white;padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #0001;border-top:1px solid var(--line)}
+  .mobile-book strong{font-size:19px;letter-spacing:-.04em;overflow-wrap:anywhere}
+  .mobile-book small{display:block;color:var(--muted);font-size:13px}
+  .mobile-book button{min-height:48px;font-size:15px;padding:10px 15px;flex-shrink:0}
+  body[data-page=detail] #notice{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .detail :focus-visible{scroll-margin-block-end:95px}
+}
+@media(max-width:380px){.mobile-book strong{font-size:16px}.mobile-book button{font-size:14px;padding-inline:12px}}
 .scene{flex:none;color:var(--blue);width:34px;height:30px}
 .linklist a{gap:12px;min-height:58px;color:var(--ink)}
 .linklist a[aria-current]{color:var(--blue)}

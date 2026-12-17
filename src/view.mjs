@@ -60,5 +60,7 @@ export function detail(h,state={},saved=false){
       <div id="quote" aria-live="polite"></div>
       <button data-action="reserve" class="primary full">Забронировать</button>
       <p class="hint">Демонстрация на тестовых данных. Фотографии для примера, деньги не списываются.</p>
-    </aside></div>`
+    </aside></div>
+    <div class="mobile-book" hidden><div><strong>${money(h.price)}</strong><small>за ночь</small></div>
+      <button class="primary" data-action="mobile">Выбрать даты</button></div>`
 }

@@ -167,13 +167,20 @@ function filters(){
     <label><input type="checkbox" name="auto" ${state.auto?'checked':''}>Мгновенно</label></div>
     <div class="row"><button type="button" class="clean" data-action="reset-filters">Сбросить</button><button type="submit" class="primary">Показать жильё</button></div></form>`)
 }
+let reserveObserver
 function detailView(){
   const h=listings().find(x=>x.id===propertyId)
   current=h
-  if(!h){root.innerHTML=empty('Объявление снято','Выберите другое жильё в каталоге.',catalogLink);lastHome='';return}
+  if(!h){reserveObserver?.disconnect();root.innerHTML=empty('Объявление снято','Выберите другое жильё в каталоге.',catalogLink);lastHome='';return}
   if(lastHome!==JSON.stringify(h)){
     lastHome=JSON.stringify(h)
     root.innerHTML=detail(h,state,saved().has(h.id))
+    reserveObserver?.disconnect()
+    const bar=$('.mobile-book')
+    if('IntersectionObserver' in window){
+      reserveObserver=new IntersectionObserver(([entry])=>{bar.hidden=entry.isIntersecting},{rootMargin:'0px 0px -40px'})
+      reserveObserver.observe($('[data-action=reserve]'))
+    }
     document.title=h.title+' | Бухта'
     const prev=preference('return')
     if(prev&&prev.startsWith(new URL('./',document.baseURI).href))$('[data-return]').href=prev
@@ -186,6 +193,9 @@ function detailView(){
   const msg=state.guests>h.guests?'Максимум гостей — '+h.guests:count&&!ok?'Эти даты недоступны. Выберите другой период.':''
   $('#quote').innerHTML=msg?`<p class="error">${msg}</p>`:count?`<div class="row"><span>За ${duration(count)}</span><b>${money(count*h.price)}</b></div>`:''
   $('[data-action=reserve]').textContent=msg||!count?'Выбрать '+(state.guests>h.guests?'гостей':'даты'):'Забронировать'
+  $('.mobile-book button').textContent=!msg&&count?'К бронированию':$('[data-action=reserve]').textContent
+  $('.mobile-book strong').textContent=money(h.price*(count&&ok?count:1))
+  $('.mobile-book small').textContent=count&&ok?'за '+duration(count):'за ночь'
 }
 function trips(user){
   if(!user){root.innerHTML='<h1>Мои брони</h1>'+empty('Войдите, чтобы увидеть поездки','Здесь можно проверить статус, оплатить заявку или отменить бронь.',loginBtn);lastTrips='';return}
@@ -220,6 +230,7 @@ async function admin(user){
 function render(){
   const user=store.user()
   $('#profile').textContent=user?.admin?'Админ':user?.login||'Войти'
+  $('.account').setAttribute('aria-label',user?'Профиль, '+$('#profile').textContent:'Войти')
   $('#mode').textContent=server?'Сервер на ПК':'Подключить сервер'
   const count=saved().size
   $('#fav-count').hidden=!count;$('#fav-count').textContent=count
@@ -377,6 +388,8 @@ async function logout(){
 }
 const actions={
   account,help,mode,menu,close,filters,reserve,logout,
+  mobile:()=>{ if(!state.start||state.guests>current.guests||!store.available(current.id,state.start,state.end))reserve()
+    else $('.reserve').scrollIntoView({behavior:motion.matches?'smooth':'instant',block:'center'}) },
   collections:()=>modal('Подборки жилья','<div class="linklist">'+Object.entries(places).filter(([key])=>key).map(([key,[name]])=>`<a href="${key}/">${collectionArt(key)}${name}</a>`).join('')+'</div>'),
   signin:()=>auth(),signup:()=>auth(true),
   password:()=>modal('Изменить пароль','<form id="password"><label>Текущий пароль<input type="password" name="old" autocomplete="current-password" required></label><label>Новый пароль<input type="password" minlength="8" maxlength="100" name="next" autocomplete="new-password" required></label><button class="primary full" type="submit">Сохранить пароль</button></form>'),
