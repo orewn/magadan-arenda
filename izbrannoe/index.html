@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:4387; object-src 'none'; form-action 'none'">
+<base href="../"><title>Избранное | Бухта</title>
+<meta name="description" content="Избранное в демоверсии сервиса Бухта"><meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://orewn.github.io/magadan-arenda/izbrannoe/"><link rel="icon" href="assets/mark.svg">
+<meta property="og:locale" content="ru_RU"><meta property="og:type" content="website"><meta property="og:title" content="Избранное | Бухта"><meta property="og:description" content="Избранное в демоверсии сервиса Бухта">
+<meta property="og:url" content="https://orewn.github.io/magadan-arenda/izbrannoe/"><meta property="og:image" content="https://orewn.github.io/magadan-arenda/assets/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" href="assets/ru.woff2" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="src/view.mjs"><link rel="modulepreload" href="src/store.mjs"><link rel="stylesheet" href="src/style.css"><link rel="stylesheet" href="src/motion.css">
+
+<script type="module" src="src/app.mjs"></script></head>
+<body data-page="izbrannoe" data-place="" data-home="">
+<a class="skip" href="izbrannoe/#main">Перейти к содержанию</a><header><div class="wrap top">
+    <a class="brand" href="./" aria-label="Бухта, главная"><img src="assets/mark.svg" width="48" height="43" alt="">Бухта</a>
+    <nav class="menu" aria-label="Навигация">
+      <a href="./" >Жильё</a>
+      <button data-action="collections">Подборки <svg width="15" height="15" class="ic i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button data-action="help">Помощь</button>
+    </nav>
+    <div class="personal">
+      <a href="izbrannoe/" aria-label="Избранное" aria-current="page"><svg width="22" height="22" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg><span>Избранное</span><b hidden id="fav-count"></b></a>
+      <a href="bron/" aria-label="Мои брони" ><svg width="21" height="21" class="ic i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM9 7V5q0-2 2-2h2q2 0 2 2v2M7 7v14M17 7v14"/></svg><span>Мои брони</span></a>
+      <button data-action="account" class="account"><svg width="20" height="20" class="ic i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-1a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v1 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg><span id="profile">Войти</span></button>
+      <button data-action="menu" class="hamburger" aria-label="Открыть меню"><svg width="23" height="23" class="ic i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    </div>
+    </div></header><div id="connection" hidden role="status"></div>
+<noscript>Чтобы найти и забронировать жильё, включите JavaScript. Каталог доступен и без него.</noscript>
+<main id="main"><div class="wrap utility" id="content"><h1>Избранное</h1></div></main><footer><div class="wrap"><div class="end"><a class="brand" href="./" aria-label="Бухта, главная"><img src="assets/mark.svg" width="48" height="43" alt="">Бухта</a><button data-action="help">Помощь</button>
+    <a href="admin/">Админка</a><button data-action="mode" id="mode">Подключить сервер</button></div>
+    <p>Демоверсия. Объявления, цены и бронирования тестовые. Оплата без списания денег.</p></div></footer>
+<dialog id="popup" aria-labelledby="dialog-title"></dialog><div id="notice" role="status" hidden></div></body></html>

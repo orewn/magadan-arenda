@@ -1,0 +1,20 @@
+const paths = {
+ heart:'M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z',
+ user:'M20 21v-1a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v1 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+ pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7.5 3v4M16.5 3v4M3 10h18M8 14h.2M12 14h.2M16 14h.2M8 17.5h.2M12 17.5h.2',
+ bag:'M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM9 7V5q0-2 2-2h2q2 0 2 2v2M7 7v14M17 7v14',
+ users:'M16 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a5 5 0 0 1 4 5v1',
+ search:'M18.5 10.5a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM16.2 16.2l5 5',
+ down:'m6 9 6 6 6-6', left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',back:'M21 12H3m8-8-8 8 8 8',
+ close:'m6 6 12 12M6 18 18 6', minus:'M5 12h14',plus:'M5 12h14M12 5v14',
+ filter:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+ sort:'M7 20V4L3 8m4-4 4 4m6-4v16l-4-4m4 4 4-4',
+ bolt:'M13 2 4 14h7l-1 8 10-13h-8Z',check:'m4 12 5 5L20 6',
+ menu:'M3 5h18M3 12h18M3 19h18',expand:'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+ home:'m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9',
+ bed:'M2 19V6m0 9h20v4m0-4v-3q0-3-3-3h-7v6M9 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ wave:'M2 8q3-3 6 0t6 0 8 0M2 15q3-3 6 0t6 0 8 0',
+ card:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 10h20M6 15h4',
+}
+export const icon=(key,size=20)=>`<svg width="${size}" height="${size}" class="ic i-${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`

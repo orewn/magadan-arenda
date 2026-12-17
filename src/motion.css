@@ -1,0 +1,74 @@
+/* Бухта. Рисунки и переходы */
+.coast{width:168px;max-width:80%;margin:0 auto 20px;display:block}
+.scene{flex:none;color:var(--blue);width:34px;height:30px}
+.linklist a{gap:12px;min-height:58px;color:var(--ink)}
+.linklist a[aria-current]{color:var(--blue)}
+#popup:has(.scene){width:min(560px,94vw)}
+.glints{position:absolute;display:block;top:0;left:0;height:100%;width:100%;pointer-events:none;opacity:.9}
+.gallery .fading{position:absolute;inset:0;pointer-events:none}
+.hero:after{background:linear-gradient(90deg,#062956ad,#08306970 36%,#08337100 67%)}
+.lead>div{text-shadow:0 2px 7px #00224c44}
+.finder .find{background:#df4419;font-size:19px}
+#popup button:disabled:not(.days button){cursor:wait}
+.close:focus-visible{outline-offset:1px}
+.days button:focus-visible{position:relative;z-index:1}
+#connection button{min-height:40px}
+body[data-page=admin] .utility{margin-top:8px}
+a[aria-current=page]:focus-visible{outline-offset:-3px}
+footer a:focus-visible{outline-offset:3px}
+#popup .linklist a{font-size:15px}
+#popup .close + h2.sr{padding:0}
+@media(max-width:760px){
+  .hero:after{background:linear-gradient(90deg,#042854c9,#052b606e 50%,transparent 86%)}
+  .glints{display:none}
+  .lead p{max-width:min(54vw,280px);text-shadow:0 1px 6px #052247}
+  .personal a,.hamburger{height:44px}
+  #popup .linklist{grid-template-columns:1fr}
+  #popup .linklist a{border-bottom:1px solid var(--line)}
+  .linklist a{gap:7px}.scene{width:28px}
+  .linklist{font-size:14px}
+}
+@media(max-width:600px){
+  .hero:after{background:linear-gradient(90deg,#042452c7,#0a305982 42%,#0b325922 66%,transparent)}
+  .lead p{max-width:51vw}
+  .lead h1{max-width:51vw}
+  .lead{padding-top:22px}
+  .regional .lead h1{font-size:clamp(23px,6vw,31px)}
+}
+@media(max-width:360px){
+  .lead p{max-width:55vw}
+  .linklist{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not([data-page=catalog]) main{animation:arrive 205ms ease-out}
+  body[data-page=catalog] .results{animation:arrive 205ms ease-out}
+  .glints path{transform-box:fill-box;transform-origin:center;opacity:0;animation:shine 1.8s cubic-bezier(.3,.1,.3,.97) 2}
+  .glints path:nth-child(2){animation-delay:.6s}
+  .glints path:nth-child(3){animation-delay:1.2s}
+  .glints path:nth-child(4){animation-delay:.95s}
+  .lead>div{animation:arrive 280ms cubic-bezier(.2,.7,.17,1)}
+  dialog[open],#notice:not([hidden]),#suggestions:not([hidden]){animation:appear 185ms cubic-bezier(.13,.72,.2,1)}
+  dialog[open]::backdrop{animation:veil 140ms ease-out}
+  .days .chosen{animation:select 160ms ease-out}
+  .primary,.secondary,.outline,.account,.fav,.circle,.adm-btn{transition:color .15s,background-color .18s,border-color .15s,transform .16s}
+  :is(.primary,.secondary,.outline,.account,.circle,.adm-btn):not(:disabled):active{transform:scale(.976)}
+  .gallery .dots b{transition:background-color .18s}
+  .gallery .photo:not(.fading){transition:transform .44s cubic-bezier(.26,.77,.3,1)}
+  .gallery .next,.gallery .prev{transition:opacity .18s,background-color .15s}
+  .scene,.brand img,.find .ic,.finder :is(.i-pin,.i-calendar,.i-users){transition:transform 250ms cubic-bezier(.19,.71,.2,1)}
+  .linklist a:focus-visible .scene{transform:translateY(-2px)}
+  .destination:focus-within .i-pin{transform:translateY(-2px) rotate(-8deg)}
+  details[open] p{animation:appear 160ms ease-out}
+  @media(hover:hover){
+    .listing:has(h3 a:hover) .photo:not(.fading){transform:scale(1.035)}
+    .primary.find:hover .ic{transform:rotate(-10deg) scale(1.1)}
+    .finder :is(button,.destination):hover :is(.i-calendar,.i-users,.i-pin){transform:translateY(-2px)}
+    .linklist a:hover .scene,.brand:hover img{transform:translateY(-2px) rotate(-4deg)}
+    .primary.find:hover{background:#cf380e}
+  }
+}
+@keyframes appear{from{opacity:.18;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes veil{from{opacity:0}to{opacity:1}}
+@keyframes shine{0%,74%,100%{transform:scale(.35);opacity:0}33%{transform:scale(1.08);opacity:.9}}
+@keyframes arrive{from{opacity:.72;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes select{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:none}}
