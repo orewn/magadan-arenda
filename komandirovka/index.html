@@ -7,7 +7,7 @@
 <meta property="og:locale" content="ru_RU"><meta property="og:type" content="website"><meta property="og:title" content="Квартиры в Магадане для командировки | Бухта"><meta property="og:description" content="Где остановиться в Магадане по работе. Сравните жильё с рабочим столом, Wi-Fi и самостоятельным заездом, рассчитайте стоимость поездки.">
 <meta property="og:url" content="https://orewn.github.io/magadan-arenda/komandirovka/"><meta property="og:image" content="https://orewn.github.io/magadan-arenda/assets/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" href="assets/ru.woff2" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="src/view.mjs"><link rel="modulepreload" href="src/store.mjs"><link rel="stylesheet" href="src/style.css"><link rel="stylesheet" href="src/motion.css">
+<link rel="modulepreload" href="src/view.mjs"><link rel="modulepreload" href="src/store.mjs"><link rel="stylesheet" href="src/style.css"><link rel="stylesheet" href="src/motion.css"><link rel="stylesheet" href="src/calendar.css"><link rel="stylesheet" href="src/filters.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://orewn.github.io/magadan-arenda/#site","name":"Бухта","url":"https://orewn.github.io/magadan-arenda/","inLanguage":"ru-RU"},{"@type":"CollectionPage","name":"Квартиры в Магадане для командировки","url":"https://orewn.github.io/magadan-arenda/komandirovka/","inLanguage":"ru-RU","description":"Где остановиться в Магадане по работе. Сравните жильё с рабочим столом, Wi-Fi и самостоятельным заездом, рассчитайте стоимость поездки.","isPartOf":{"@id":"https://orewn.github.io/magadan-arenda/#site"},"about":{"@type":"AdministrativeArea","name":"Магаданская область"},"mainEntity":{"@id":"https://orewn.github.io/magadan-arenda/komandirovka/#list"}},{"@type":"ItemList","@id":"https://orewn.github.io/magadan-arenda/komandirovka/#list","name":"Демонстрационный каталог","itemListElement":[{"@type":"ListItem","position":1,"url":"https://orewn.github.io/magadan-arenda/zhilyo/solnechnaya/","name":"Студия в центре города"},{"@type":"ListItem","position":2,"url":"https://orewn.github.io/magadan-arenda/zhilyo/lenina/","name":"Двухкомнатная на Ленина"},{"@type":"ListItem","position":3,"url":"https://orewn.github.io/magadan-arenda/zhilyo/mayak/","name":"Студия у парка «Маяк»"},{"@type":"ListItem","position":4,"url":"https://orewn.github.io/magadan-arenda/zhilyo/park/","name":"Квартира у городского парка"},{"@type":"ListItem","position":5,"url":"https://orewn.github.io/magadan-arenda/zhilyo/air/","name":"Студия перед вылетом"},{"@type":"ListItem","position":6,"url":"https://orewn.github.io/magadan-arenda/zhilyo/palatka/","name":"Квартира в Палатке"},{"@type":"ListItem","position":7,"url":"https://orewn.github.io/magadan-arenda/zhilyo/susuman/","name":"Квартира для двоих"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Всё жильё","item":"https://orewn.github.io/magadan-arenda/"},{"@type":"ListItem","position":2,"name":"Для командировки","item":"https://orewn.github.io/magadan-arenda/komandirovka/"}]}]}</script>
 <script type="module" src="src/app.mjs"></script></head>
 <body data-page="catalog" data-place="komandirovka" data-home="">
@@ -32,7 +32,7 @@
 </svg>
     <div class="wrap lead"><div><h1>Жильё для командировки</h1><p>Квартиры и студии с рабочим местом и Wi-Fi</p></div><form class="finder" id="finder" autocomplete="off" role="search">
     <div class="destination"><svg width="26" height="26" class="ic i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-      <label for="query"><span>Куда</span><input type="search" id="query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" placeholder="Магадан и область" maxlength="140"></label>
+      <label for="query"><span>Куда</span><input type="search" enterkeyhint="search" id="query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" placeholder="Магадан и область" maxlength="140"></label>
       <div id="suggestions" role="listbox" hidden></div>
     </div>
     <button type="button" data-dates><svg width="25" height="25" class="ic i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7.5 3v4M16.5 3v4M3 10h18M8 14h.2M12 14h.2M16 14h.2M8 17.5h.2M12 17.5h.2"/></svg><span><small>Заезд и выезд</small><b id="date-label">Выберите даты</b></span><svg width="16" height="16" class="ic i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -46,13 +46,14 @@
           <select aria-label="Сортировка" id="sort"><option value="">По умолчанию</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option><option value="area">По площади</option><option value="many">По вместимости</option></select></label>
           <button class="outline" aria-label="Фильтры" data-action="filters"><svg width="20" height="20" class="ic i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg><span id="filter-label">Фильтры</span></button>
         </div>
-      </div><div id="applied"></div><div class="sr" aria-live="polite" id="total"></div>
+      </div><div id="applied" role="group" aria-label="Условия поиска"></div><div class="sr" aria-live="polite" id="total"></div>
       <div id="grid" class="grid"><article class="listing" data-id="solnechnaya">
     <div class="gallery " data-gallery="solnechnaya" data-index="0">
     <img alt="Студия в центре города, фото 1" src="assets/b03-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
 
   </div><button data-fav="solnechnaya" class="fav " aria-pressed="false" aria-label="В избранное — Студия в центре города"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/solnechnaya/">Студия в центре города</a></h3>
@@ -63,7 +64,8 @@
     <img alt="Двухкомнатная на Ленина, фото 1" src="assets/b09-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
 
   </div><button data-fav="lenina" class="fav " aria-pressed="false" aria-label="В избранное — Двухкомнатная на Ленина"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/lenina/">Двухкомнатная на Ленина</a></h3>
@@ -74,7 +76,8 @@
     <img alt="Студия у парка «Маяк», фото 1" src="assets/b12-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
     <span class="instant"><svg width="14" height="14" class="ic i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>Мгновенно</span>
   </div><button data-fav="mayak" class="fav " aria-pressed="false" aria-label="В избранное — Студия у парка «Маяк»"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/mayak/">Студия у парка «Маяк»</a></h3>
@@ -85,7 +88,8 @@
     <img alt="Квартира у городского парка, фото 1" src="assets/b24-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
     <span class="instant"><svg width="14" height="14" class="ic i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>Мгновенно</span>
   </div><button data-fav="park" class="fav " aria-pressed="false" aria-label="В избранное — Квартира у городского парка"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/park/">Квартира у городского парка</a></h3>
@@ -96,7 +100,8 @@
     <img alt="Студия перед вылетом, фото 1" src="assets/b30-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
     <span class="instant"><svg width="14" height="14" class="ic i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>Мгновенно</span>
   </div><button data-fav="air" class="fav " aria-pressed="false" aria-label="В избранное — Студия перед вылетом"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/air/">Студия перед вылетом</a></h3>
@@ -107,7 +112,8 @@
     <img alt="Квартира в Палатке, фото 1" src="assets/b33-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
 
   </div><button data-fav="palatka" class="fav " aria-pressed="false" aria-label="В избранное — Квартира в Палатке"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/palatka/">Квартира в Палатке</a></h3>
@@ -118,7 +124,8 @@
     <img alt="Квартира для двоих, фото 1" src="assets/b39-s.webp" width="560" height="420" loading="lazy" class="photo">
     <button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото"><svg width="17" height="17" class="ic i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото"><svg width="17" height="17" class="ic i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="dots" aria-hidden="true"><b class="on"></b><b class=""></b><b class=""></b></div>
+    <div class="dots" aria-hidden="true" ><b class="on"></b><b class=""></b><b class=""></b></div>
+
     <span class="instant"><svg width="14" height="14" class="ic i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg>Мгновенно</span>
   </div><button data-fav="susuman" class="fav " aria-pressed="false" aria-label="В избранное — Квартира для двоих"><svg width="21" height="21" class="ic i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 5.8a5.55 5.55 0 0 0-7.85 0L12 6.65l-.85-.85A5.55 5.55 0 0 0 3.3 13.65L12 22l8.7-8.35a5.55 5.55 0 0 0 0-7.85Z"/></svg></button>
     <h3><a href="zhilyo/susuman/">Квартира для двоих</a></h3>

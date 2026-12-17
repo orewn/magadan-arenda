@@ -1,0 +1,83 @@
+/* Условия поиска и поправки к выбранному маршруту */
+.hero{z-index:2}
+#filters input,#filters label,.cal-weekend{-webkit-tap-highlight-color:transparent}
+#applied .applied-tag{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 10px 7px 14px;border-radius:11px;background:#eaf3ff;color:#123d79;font-size:14px;font-weight:650;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.applied-tag .ic{color:var(--blue);stroke-width:2.2}
+#applied .clean{padding-inline:7px;font-size:14px}
+.tools [data-count]:not([data-count=""]){background:var(--light);border-color:#afcaf4;color:#114fbc;position:relative}
+.tools [data-count]:not([data-count=""]):after{content:attr(data-count);font-size:12px;line-height:20px;min-width:20px;padding:0 3px;box-sizing:border-box;border-radius:20px;color:white;background:var(--blue);font-weight:800}
+#popup.refine{--inset:28px;width:min(560px,95vw);padding:0;overflow:hidden}
+#popup.refine[open]{display:flex;flex-direction:column}
+#popup.refine h2{padding:22px calc(var(--inset) + 44px) 19px var(--inset);margin:0;border-bottom:1px solid var(--line)}
+#filters{display:flex;flex-direction:column;min-height:0}
+.filter-body{overscroll-behavior:contain;overflow:auto;min-height:0;padding:20px var(--inset) 24px;scrollbar-width:thin;scrollbar-color:#b4c4d8 transparent;scroll-padding:20px}
+#filters fieldset{border:0;padding:0;min-width:0;margin:0}
+#filters fieldset+fieldset{margin-top:23px}
+#filters legend{font:800 17px/1.35 Manrope,Arial,sans-serif;letter-spacing:-.025em;padding:0;margin-bottom:12px}
+#popup #filters label{margin:0;cursor:pointer}
+#popup #filters .pair label{font-size:13px;color:var(--muted);cursor:text}
+#popup #filters input[type=number]{border-color:#c4d1e1;font-weight:700;font-variant-numeric:tabular-nums;appearance:textfield}
+#filters input::-webkit-inner-spin-button,#filters input::-webkit-outer-spin-button{appearance:none}
+#price-hint:not(:empty){font-size:14px;color:#ad2c20;font-weight:700;margin-top:7px}
+.kind-list,.caps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.room-list,.perks{display:flex;gap:8px;flex-wrap:wrap}
+#filters :is(.kind-list,.perks,.room-list) label{position:relative;min-width:0}
+#popup #filters :is(.kind-list,.perks,.room-list) input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#filters :is(.kind-list,.perks,.room-list) span,.caps button{display:flex;justify-content:center;align-items:center;border:1px solid #cbd6e3;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:650;font-size:14px;height:100%;text-align:center;gap:7px}
+#filters .kind-list span{flex-direction:column;gap:6px;padding:11px 0 9px}
+#filters .kind-list .scene{width:36px;height:31px}
+#filters .room-list span{min-width:45px}
+#filters .perks span{padding:8px 12px 8px 10px;justify-content:start;text-align:left}
+#filters .perks svg{color:transparent;border:1px solid #8496ae;border-radius:5px;width:18px;height:18px;stroke-width:2.5}
+#filters .perks input:checked+span svg{color:white;background:var(--blue);border-color:var(--blue)}
+#filters .caps{margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#filters .caps button{min-height:38px;font-size:13px;padding:6px 2px;border:1px solid transparent;background:#f0f5fa}
+#filters :is(.kind-list,.perks,.room-list) input:focus-visible+span{outline:3px solid #235abb;outline-offset:2px}
+#filters input:checked+span,#filters .caps button[aria-pressed=true]{color:#104799;background:#ebf4ff;border-color:#1466df;box-shadow:inset 0 0 0 .5px #1466df}
+#popup #filters .instant-option{display:flex;align-items:center;gap:12px;margin:24px 0;padding:15px 0;border-block:1px solid var(--line);font-size:16px;letter-spacing:-.025em;font-weight:800}
+.instant-option .ic{color:#ed5021;fill:currentColor}
+.instant-option small{display:block;font-weight:550;color:var(--muted);letter-spacing:0}
+#popup #filters .instant-option input{appearance:none;margin-left:auto;border:0;border-radius:40px;width:47px;height:28px;background:#9cacbf;cursor:pointer}
+#filters .instant-option input:before{content:"";display:block;margin:3px;width:22px;height:22px;border-radius:50%;background:white}
+#popup #filters .instant-option input:checked{background:var(--blue)}
+#filters .instant-option input:checked:before{transform:translateX(19px)}
+.filter-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:15px var(--inset);flex:none;background:white}
+#popup .filter-bottom .primary{margin:0;min-height:50px;padding:8px 18px;font-size:16px}
+#popup #filters .primary:disabled{cursor:default;opacity:1;color:var(--muted);background:#edf2f7}
+@media(max-width:760px){
+  .finder .destination{position:static}
+  #suggestions{left:0;top:calc(100% + 7px);width:100%;max-height:min(318px,41dvh);z-index:2}
+  #suggestions [role=option]{min-height:46px}
+}
+@media(max-width:600px){
+  .tools [data-count]:not([data-count=""]):after{position:absolute;top:-7px;right:-6px;box-shadow:0 0 0 2px white}
+  #popup.refine{--inset:18px;max-height:94svh}
+  #popup.refine h2{padding-block:17px}
+  #popup #filters .pair{gap:10px}
+  #filters .kind-list,#filters .caps{gap:6px}
+  #filters .kind-list span,#filters .caps button{font-size:12px}
+  #filters .room-list span{min-width:43px;padding-inline:11px}
+  #filters .perks span{font-size:13px}
+  .filter-bottom{gap:6px;padding-block:11px max(11px,env(safe-area-inset-bottom))}
+  .filter-bottom .clean{font-size:14px}
+  #popup .filter-bottom .primary{font-size:14px;min-height:48px;padding-inline:12px}
+}
+@media(max-width:360px){
+  #popup.refine{--inset:13px}
+  #filters .kind-list,#filters .caps{gap:4px}
+  #filters .kind-list span,#filters .caps button{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #filters label span,#filters .instant-option input{transition:color .15s,background-color .15s,border-color .15s}
+  #filters .instant-option input:before,#filters .scene,.applied-tag .ic{transition:transform .2s cubic-bezier(.18,.72,.23,1)}
+  #filters input:checked+span .scene{transform:translateY(-2px)}
+}
+@media(hover:hover){
+  #filters label:hover input:not(:checked)+span,#filters .caps button:hover,#applied .applied-tag:hover{background:#e3efff;border-color:#8ab4f1}
+  .applied-tag:hover .ic{transform:scale(1.16)}
+}
+@media(forced-colors:active){
+  #filters input:checked+span,#filters .caps button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  #popup #filters .instant-option input{appearance:auto}
+  #filters .instant-option input:before{display:none}
+}

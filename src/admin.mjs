@@ -22,6 +22,9 @@ const paths = {
   left: 'M14 6l-6 6 6 6', right: 'M10 6l6 6-6 6',
   close: 'M5 5l14 14M19 5L5 19', plus: 'M12 4v16M4 12h16',
   search: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',
+  booked: 'M5 12l5 5L19 7', clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v1',
+  free: 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0', dash: 'M7 12h10',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
   trash: 'M4 6h16M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7M14 10v7'
 };
@@ -75,25 +78,96 @@ function homeRow(h, position, length, sorted) {
   </article>`;
 }
 
-// null вместо массива броней означает просмотр самих объявлений.
-export function adminRows(homes, bookings, query, status) {
+function matchRows(query, status) {
   const terms = normal(query).split(/[\s№]+/).filter(Boolean);
-  const ordered = !terms.length && !status;
-  function matches(h, b) {
+  return (h, b) => {
+    if (status && status !== (b ? b.status : h.active ? 'active' : 'archive')) return false;
     const text = normal([h?.id, h?.title, h?.city, h?.area, h?.street, b?.id, b?.login, b?.start, b?.end].join(' '));
     return terms.every(term => text.includes(term));
-  }
+  };
+}
+
+// null вместо массива броней означает просмотр самих объявлений.
+export function adminRows(homes, bookings, query, status) {
+  const matches = matchRows(query, status);
   if (!bookings) {
+    const ordered = !query.replace(/[\s№]+/g, '') && !status;
     return homes.map((h, i) => {
-      if ((status === 'archive' && h.active) || (status === 'active' && !h.active) || !matches(h)) return '';
+      if (!matches(h)) return '';
       return homeRow(h, i, homes.length, ordered);
     }).join('');
   }
   const byId = new Map(homes.map(h => [h.id, h]));
   return bookings.map(b => {
     const h = byId.get(b.homeId);
-    return (!status || status === b.status) && matches(h, b) ? bookingRow(b, h) : '';
+    return matches(h, b) ? bookingRow(b, h) : '';
   }).join('');
+}
+
+const weekDays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const nightNames = {
+  free: 'Свободно', confirmed: 'Бронь', pending: 'Заявка', closed: 'Закрыто вручную',
+  archive: 'В архиве', past: 'Дата прошла', completed: 'Завершено'
+};
+const signs = { free: 'free', confirmed: 'booked', completed: 'booked', pending: 'clock', closed: 'lock' };
+const shift = (date, days) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+
+function nightDetails(h, day, state, stay, block) {
+  let detail = '';
+  let jump = '';
+  if (stay) {
+    detail = `${esc(stay.login)} · № ${esc(stay.id.slice(0, 8))} · ${period(stay)} · ${money.format(stay.total)}`;
+    if (stay.status === 'pending') detail += ` · До ${time.format(stay.expiresAt)} по Магадану`;
+    jump = `<button type="button" class="adm-btn adm-primary" data-adm="booking" data-id="${esc(stay.id)}">${state === 'pending' ? 'Открыть заявку' : 'Открыть бронь'}</button>`;
+  } else if (block) {
+    detail = `Закрытый период · ${period(block)}`;
+    jump = button('period', 'Управлять датами', 'adm-primary');
+  } else if (state === 'free') {
+    detail = money.format(h.price) + ' за ночь';
+    jump = button('close-night', 'Закрыть даты', 'adm-primary');
+  }
+  return `<tr class="adm-night-info" data-key="${esc(h.id)}"><td colspan="8">
+    <div id="adm-night-details"><div><strong>${dates.format(new Date(day))} · ${nightNames[state]}</strong>
+    <p>${detail || esc(h.title)}</p></div>
+    <div class="adm-actions">${jump}${button('edit', 'Изменить объявление')}</div></div>
+  </td></tr>`;
+}
+
+export function scheduleRows(homes, bookings, start, selected = {}, now = Date.now()) {
+  if (!homes.length) return '';
+  const localDay = today(now);
+  const days = Array.from({ length: 7 }, (_, i) => shift(start, i));
+  const byHome = new Map();
+  for (const b of bookings) {
+    if (b.end <= start || b.start > days[6]) continue;
+    if (!(b.status === 'confirmed' || b.status === 'completed' || (b.status === 'pending' && b.expiresAt > now))) continue;
+    if (!byHome.has(b.homeId)) byHome.set(b.homeId, []);
+    byHome.get(b.homeId).push(b);
+  }
+  const head = days.map(day => {
+    const date = new Date(day);
+    return `<th scope="col" ${day === localDay ? 'aria-current="date"' : ''}>${weekDays[date.getUTCDay()]}<b>${date.getUTCDate()}</b></th>`;
+  }).join('');
+  const rows = homes.map(h => {
+    let details = '';
+    const cells = days.map(day => {
+      // Выезд и конец ручного ограничения не занимают следующую ночь.
+      const includes = interval => interval.start <= day && day < interval.end;
+      const stay = byHome.get(h.id)?.find(includes);
+      const block = h.blocks?.find(includes);
+      const state = stay?.status || (block ? 'closed' : !h.active ? 'archive' : day < localDay ? 'past' : 'free');
+      const open = day === selected.day && h.id === selected.id;
+      if (open) details = nightDetails(h, day, state, stay, block);
+      const label = esc(`${h.title}, ${dates.format(new Date(day))}, ${nightNames[state]}`);
+      return `<td><button type="button" data-adm="night" data-night="${day}" data-state="${state}"
+        aria-label="${label}" title="${label}" aria-expanded="${open}" ${open ? 'aria-controls="adm-night-details"' : ''}
+        tabindex="-1">${icon(signs[state] || 'dash')}</button></td>`;
+    }).join('');
+    return `<tr data-key="${esc(h.id)}"><th scope="row">${esc(h.title)}
+      <small>${h.active ? esc(h.street) : 'В архиве'}</small></th>${cells}</tr>${details}`;
+  }).join('');
+  return `<table class="adm-schedule" aria-label="Занятость по ночам, время Магадана">
+    <thead><tr><th scope="col">Объявление</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function convertPhoto(file) {
@@ -197,7 +271,7 @@ function ask(root, title, description, action) {
   });
 }
 
-function openEditor(root, store, home, finish) {
+function openEditor(root, store, home, finish, night) {
   const dialog = document.createElement('dialog');
   const id = home?.id || 'home-' + crypto.randomUUID();
   const original = JSON.stringify(home);
@@ -339,6 +413,16 @@ function openEditor(root, store, home, finish) {
   showDates();
   showPhotos();
   dialog.showModal();
+  if (night) {
+    const index = blocks.findIndex(b => b.start <= night && night < b.end);
+    if (index >= 0) {
+      datesList.children[index].querySelector('button').focus();
+    } else {
+      blockStart.value = night;
+      blockEnd.value = shift(night, 1);
+      blockEnd.focus();
+    }
+  }
 }
 
 export function mountAdmin(root, store) {
@@ -351,11 +435,20 @@ export function mountAdmin(root, store) {
     <div class="adm-switch" role="group" aria-label="Раздел управления">
       ${button('bookings', 'Бронирования <span></span>')}
       ${button('listings', 'Объявления <span></span>')}
+      ${button('schedule', 'Занятость')}
     </div>
     <div class="adm-filters">
       <label class="adm-find">${icon('search')}<input type="search" aria-label="Поиск" autocomplete="off"></label>
       <select aria-label="Статус"></select>
       ${button('reset', 'Сбросить')}
+    </div>
+    <div class="adm-week" hidden>
+      <div class="adm-range">${tool('week-prev', 'Предыдущие 7 дней', 'left')}
+        <strong aria-live="polite"></strong>${tool('week-next', 'Следующие 7 дней', 'right')}</div>
+      <div class="adm-jump">${button('today', 'Сегодня', 'adm-soft')}
+        <input type="date" aria-label="Показать неделю с даты" min="0001-01-01" max="9999-12-24" required></div>
+      <div class="adm-legend">${['free', 'confirmed', 'pending', 'closed'].map(key =>
+        `<span><i data-state="${key}">${icon(signs[key])}</i>${nightNames[key]}</span>`).join('')}</div>
     </div>
     <p class="adm-hint"></p>
     <p class="adm-notice" role="status"></p>
@@ -368,7 +461,12 @@ export function mountAdmin(root, store) {
   const message = panel.querySelector('.adm-notice');
   const hint = panel.querySelector('.adm-hint');
   const action = name => panel.querySelector(`[data-adm="${name}"]`);
-  const filters = { bookings: {}, listings: {} };
+  const week = panel.querySelector('.adm-week');
+  const picker = week.querySelector('input');
+  const range = week.querySelector('strong');
+  const filters = { bookings: {}, listings: {}, schedule: {} };
+  let weekStart = '';
+  let selected = {};
   let tab = 'bookings';
   let last = '';
   let busy = false;
@@ -377,8 +475,8 @@ export function mountAdmin(root, store) {
     filters[tab] = { query: query.value, status: status.value };
     tab = name;
     const bookings = name === 'bookings';
-    action('bookings').setAttribute('aria-pressed', bookings);
-    action('listings').setAttribute('aria-pressed', !bookings);
+    for (const key of Object.keys(filters)) action(key).setAttribute('aria-pressed', key === name);
+    week.hidden = name !== 'schedule';
     query.placeholder = bookings ? 'Гость, номер брони или жильё' : 'Название, город или улица';
     const names = bookings ? statusNames : { active: 'Опубликовано', archive: 'В архиве' };
     status.innerHTML = '<option value="">Все статусы</option>' +
@@ -392,6 +490,52 @@ export function mountAdmin(root, store) {
     message.classList.toggle('adm-error', fail);
     message.textContent = text;
   }
+  function showWeek(start) {
+    weekStart = start;
+    selected = {};
+    notice('');
+    update();
+  }
+  function setText(node, text) {
+    if (node.textContent !== String(text)) node.textContent = text;
+  }
+  function schedule(homes, bookings) {
+    const start = weekStart || today();
+    setText(range, period({ start, end: shift(start, 6) }));
+    if (document.activeElement !== picker && picker.value !== start) picker.value = start;
+    action('week-prev').toggleAttribute('disabled', start <= '0001-01-07');
+    action('week-next').toggleAttribute('disabled', start > '9999-12-17');
+    const matches = matchRows(query.value, status.value);
+    return scheduleRows(homes.filter(h => matches(h)), bookings, start, selected);
+  }
+  picker.onchange = () => {
+    if (picker.validity.valid) showWeek(picker.value);
+  };
+  picker.onblur = () => { picker.value = weekStart || today(); };
+
+  function focusNight(btn) {
+    const previous = list.querySelector('[data-night][tabindex="0"]');
+    if (previous && previous !== btn) previous.tabIndex = -1;
+    if (btn) btn.tabIndex = 0;
+  }
+  list.onfocusin = e => {
+    if (e.target.dataset.night) focusNight(e.target);
+  };
+  list.onkeydown = e => {
+    if (!e.target.dataset.night || e.altKey || e.ctrlKey || e.metaKey) return;
+    const cells = [...list.querySelectorAll('[data-night]')];
+    const index = cells.indexOf(e.target);
+    const column = index % 7;
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - 7,
+      ArrowDown: index + 7, Home: index - column, End: index - column + 6 }[e.key];
+    if (next !== undefined) {
+      e.preventDefault();
+      cells[next]?.focus();
+    } else if (e.key === 'Escape') {
+      selected = {};
+      update();
+    }
+  };
   function update() {
     if (!store.user()?.admin) {
       root.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -402,15 +546,16 @@ export function mountAdmin(root, store) {
     const bookings = store.list();
     const homes = store.listings();
     const filtered = !!(query.value.trim() || status.value);
-    action('bookings').querySelector('span').textContent = bookings.length;
-    action('listings').querySelector('span').textContent = homes.length;
-    action('reset').hidden = !filtered;
+    setText(action('bookings').querySelector('span'), bookings.length);
+    setText(action('listings').querySelector('span'), homes.length);
+    action('reset').toggleAttribute('hidden', !filtered);
     const isBooking = tab === 'bookings';
-    const rows = adminRows(homes, isBooking ? bookings : null, query.value, status.value);
+    const rows = tab === 'schedule' ? schedule(homes, bookings)
+      : adminRows(homes, isBooking ? bookings : null, query.value, status.value);
     const pending = bookings.filter(b => b.status === 'pending').length;
-    hint.textContent = isBooking
-      ? (pending ? 'Ожидают подтверждения — ' + pending + '. На ответ есть 15 минут с момента заявки.' : '')
-      : filtered ? 'Сбросьте фильтры, чтобы менять порядок объявлений.' : 'Стрелками можно менять порядок жилья в каталоге.';
+    if (tab === 'schedule') setText(hint, 'Выберите ночь по времени Магадана.');
+    else if (isBooking) setText(hint, pending ? 'Ожидают подтверждения — ' + pending + '. На ответ есть 15 минут с момента заявки.' : '');
+    else setText(hint, filtered ? 'Сбросьте фильтры, чтобы менять порядок объявлений.' : 'Стрелками можно менять порядок жилья в каталоге.');
     const empty = filtered ? 'Ничего не найдено' : isBooking ? 'Бронирований пока нет' : 'Объявлений пока нет';
     const help = filtered ? 'Попробуйте другой запрос или сбросьте фильтры.' : isBooking
       ? 'Здесь появятся заявки гостей и подтверждённые поездки.' : 'Добавьте первое объявление, чтобы открыть бронирование.';
@@ -420,13 +565,27 @@ export function mountAdmin(root, store) {
     const focused = document.activeElement;
     const key = list.contains(focused) && focused.closest('[data-key]')?.dataset.key;
     list.innerHTML = contents;
-    if (key) {
+    if (tab === 'schedule') {
+      const cells = [...list.querySelectorAll('[data-night]')];
+      const current = key && cells.find(cell => cell.dataset.night === focused.dataset.night &&
+        cell.closest('[data-key]').dataset.key === key);
+      const active = current || list.querySelector('[data-night][aria-expanded=true]') || cells[0];
+      focusNight(active);
+      if (key) {
+        const command = [...list.querySelectorAll('.adm-night-info button')].find(b => b.dataset.adm === focused.dataset.adm);
+        (command || active || query).focus({ preventScroll: true });
+      }
+    } else if (key) {
       const row = [...list.children].find(el => el.dataset.key === key);
       const target = row?.querySelector(`[data-adm="${focused.dataset.adm}"]:enabled`) || row?.querySelector('button:enabled');
       (target || query).focus({ preventScroll: true });
     }
   }
-  query.oninput = status.onchange = () => { notice(''); update(); };
+  query.oninput = status.onchange = () => {
+    if (tab === 'schedule') selected = {};
+    notice('');
+    update();
+  };
 
   panel.onclick = async e => {
     const btn = e.target.closest('[data-adm]');
@@ -434,7 +593,22 @@ export function mountAdmin(root, store) {
     const cmd = btn.dataset.adm;
     const id = btn.closest('[data-key]')?.dataset.key;
     notice('');
-    if (cmd === 'bookings' || cmd === 'listings') return selectTab(cmd);
+    if (Object.hasOwn(filters, cmd)) return selectTab(cmd);
+    if (cmd === 'today') return showWeek('');
+    if (cmd === 'week-prev' || cmd === 'week-next') return showWeek(shift(weekStart || today(), cmd === 'week-prev' ? -7 : 7));
+    if (cmd === 'night') {
+      const day = btn.dataset.night;
+      selected = selected.id === id && selected.day === day ? {} : { id, day };
+      update();
+      list.querySelector('#adm-night-details')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (cmd === 'booking') {
+      filters.bookings = { query: btn.dataset.id };
+      selectTab('bookings');
+      query.focus();
+      return;
+    }
     if (cmd === 'reset') {
       query.value = status.value = '';
       update();
@@ -442,12 +616,14 @@ export function mountAdmin(root, store) {
       return;
     }
     const home = store.listings().find(h => h.id === id);
-    if (cmd === 'new' || cmd === 'edit') {
+    const datesOnly = cmd === 'close-night' || cmd === 'period';
+    if (cmd === 'new' || cmd === 'edit' || datesOnly) {
+      if (cmd !== 'new' && !home) return update();
       openEditor(root, store, home, saved => {
         if (saved && cmd === 'new') selectTab('listings');
         else update();
         if (saved) notice(cmd === 'new' ? 'Объявление добавлено.' : 'Изменения сохранены.');
-      });
+      }, datesOnly ? selected.day : undefined);
       return;
     }
     busy = true;

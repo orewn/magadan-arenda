@@ -1,5 +1,5 @@
 import {icon as i} from './icons.mjs'
-import {homes} from './data.mjs'
+import {homes,amenities} from './data.mjs'
 import {nights} from './rules.mjs'
 
 export const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -27,7 +27,8 @@ export function gallery(h,detail=false,index=0){
     <img alt="${e(h.title)}, фото ${index+1}" src="${e(pic(h.photos[index],!detail))}" width="${detail?1120:560}" height="${detail?840:420}" ${detail?'fetchpriority="high"':'loading="lazy"'} class="photo">
     ${total>1?`<button type="button" class="prev" data-slide="-1" aria-label="Предыдущее фото">${i('left',17)}</button>
     <button type="button" class="next" data-slide="1" aria-label="Следующее фото">${i('right',17)}</button>
-    <div class="dots" aria-hidden="true">${h.photos.map((_,j)=>`<b class="${j===index?'on':''}"></b>`).join('')}</div>`:''}
+    <div class="dots" aria-hidden="true" ${detail?'hidden':''}>${h.photos.map((_,j)=>`<b class="${j===index?'on':''}"></b>`).join('')}</div>`:''}
+    ${detail&&total>1?`<span class="photo-position" aria-live="polite" aria-atomic="true">${index+1} / ${total}</span>`:''}
     ${detail?`<button type="button" class="zoom" data-zoom aria-label="Развернуть фото">${i('expand')}</button>`:h.auto?`<span class="instant">${i('bolt',14)}Мгновенно</span>`:''}
   </div>`
 }
@@ -40,6 +41,7 @@ export function card(h,selected,state={}){
     <div class="rate"><strong>${money(h.price)}</strong> / ночь${count>1?`<span>${money(count*h.price)} за ${duration(count)}</span>`:''}</div>
   </article>`
 }
+const symbols=['wifi','kitchen','parking','washer','desk','bay','balcony','paw','crib','key','bath','dishes','terrace','sauna']
 export function detail(h,state={},saved=false){
   return `<div class="minor"><a data-return href="./">${i('back')} К поиску</a>${favorite(h,saved,true)}</div>
     <h1>${e(h.title)}</h1>
@@ -49,7 +51,7 @@ export function detail(h,state={},saved=false){
       <div class="thumbs">${h.photos.map((p,k)=>`<button type="button" data-photo="${k}" aria-label="Фото ${k+1}" aria-pressed="${k===0}"><img src="${e(pic(p,true))}" alt="" width="100" height="70" loading="lazy"></button>`).join('')}</div>
       <div class="facts"><b>${e(h.type)}, ${h.size} м²</b><span>${i('users')}${persons(h.guests)}</span><span>${i('home')}${plural(h.rooms,'комната','комнаты','комнат')}</span><span>${i('bed')}${plural(h.beds,'кровать','кровати','кроватей')}</span></div>
       <p class="desc">${e(h.description)}</p><h2>Удобства</h2>
-      <ul class="features">${h.features.map(f=>`<li>${i('check')}${e(f)}</li>`).join('')}</ul>
+      <ul class="features">${h.features.map(f=>`<li>${i(symbols[amenities.indexOf(f)]||'check',23)}${e(f)}</li>`).join('')}</ul>
       <h2>Условия проживания</h2><p class="desc">Заезд с 14:00, выезд до 12:00 по времени Магадана. Указана цена за всё жильё. В демоверсии бронь можно отменить в разделе «Мои брони».</p>
     </div>
     <aside class="reserve">

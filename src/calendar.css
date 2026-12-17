@@ -1,0 +1,46 @@
+/* Календарь «Бухты». В заголовке всегда две строки, чтобы сетка не прыгала при выборе. */
+#popup.cal{font-variant-numeric:tabular-nums;padding-block:24px}
+#popup.cal h2{margin-bottom:14px;padding-right:48px}
+#popup.cal button:disabled{cursor:default}
+.calendar .cal-head{text-align:center;line-height:1.35;gap:6px}
+.calendar .circle{flex:none}
+.calendar .cal-note{font-size:14px;color:var(--muted);margin:4px 0 0}
+.calendar .cal-note.error{color:#b72f26}
+.calendar .months{margin-block:16px 6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.calendar .days{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(var(--day-height,42px),auto));margin-top:5px;row-gap:2px}
+.calendar .days>*{aspect-ratio:auto}
+.calendar .days span{min-height:28px}
+.calendar .days [aria-disabled]{color:#7a8594;text-decoration:line-through;cursor:default}
+.calendar .days [aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.calendar .days [aria-current][aria-disabled]{text-decoration-line:underline line-through}
+.calendar .days .between{background:#e1efff;font-weight:750}
+.calendar:has(.departure,.between) .arrival{border-radius:12px 0 0 12px}
+.calendar .departure{border-radius:0 12px 12px 0}
+.calendar .days button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.calendar .days .chosen:focus-visible{outline-color:white;outline-offset:-4px}
+.calendar .cal-weekend{min-height:42px;color:var(--blue);font-size:14px;font-weight:700}
+.calendar .row{padding-top:12px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
+#popup.cal .primary{margin-top:0;min-width:130px;min-height:46px}
+@media(hover:hover){
+  .calendar .days button[aria-disabled]:hover{background:transparent}
+  .calendar .cal-weekend:hover,.calendar .clean:hover{text-decoration:underline;text-underline-offset:3px}
+}
+@media(max-width:760px){
+  .calendar .months{grid-template-columns:minmax(0,1fr);margin-top:12px}
+  #popup.cal{padding:20px 16px}
+  .calendar .cal-head{font-size:15px}
+  .calendar .cal-note{font-size:13px}
+  .calendar .days{--day-height:clamp(36px,11vw,44px)}
+  .calendar .days span{min-height:24px}
+  .calendar .row{padding-top:10px}
+}
+@media(max-width:380px){
+  #popup.cal{padding-inline:12px}
+  .calendar .cal-head{font-size:14px}
+  .calendar .circle{width:40px;height:40px}
+  .calendar .days>*{font-size:14px}
+}
+@media(forced-colors:active){
+  .calendar .days .chosen{border:2px solid Highlight}
+  .calendar .days .between{border-block:1px solid Highlight}
+}

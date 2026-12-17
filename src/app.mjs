@@ -1,10 +1,11 @@
 import {coastline,collectionArt} from './coast.mjs'
-import {homes,types,amenities} from './data.mjs'
+import {homes} from './data.mjs'
 import {createStore,today,nights} from './store.mjs'
-import {e,money,persons,duration,dates,card,detail,pic,gallery,url,plural} from './view.mjs'
+import {e,money,persons,duration,dates,day,card,detail,pic,gallery,url,plural} from './view.mjs'
 import {icon as i} from './icons.mjs'
-import {search,suggest} from './search.mjs'
-import {places,matches} from './places.mjs'
+import {guestIntent,withoutGuestIntent,suggest} from './search.mjs'
+import {fromQuery,matching,selection,readFilters,filterForm,watchFilters} from './filters.mjs'
+import {places} from './places.mjs'
 import {calendar} from './calendar.mjs'
 
 const $=s=>document.querySelector(s)
@@ -21,24 +22,38 @@ function preference(key,value,local=false){
   }catch{return null}
 }
 let server=onPC||preference('connected')===true
-let store,current,adminUpdate,repaintCalendar,toastTimer,guestCount,updating,checkout,continued
-let accountKey='',lastTrips='',lastResults='',lastHome='',lastSaved=''
+let store,current,adminUpdate,repaintCalendar,repaintFilters,toastTimer,guestCount,updating,checkout,continued
+let accountKey='',lastTrips='',lastResults='',lastHome='',lastSaved='',dayShown=today()
 const motion=matchMedia('(prefers-reduced-motion: no-preference)')
 function glide(el,frames,duration=200){
   if(!motion.matches||!el?.animate)return
   return el.animate(frames,{duration,easing:'cubic-bezier(.18,.67,.22,1)'})
 }
-const state={q:qs.get('q')?.slice(0,140)||'',guests:Math.max(1,Math.min(20,parseInt(qs.get('guests'))||2)),start:qs.get('start')||'',end:qs.get('end')||'',
- min:+qs.get('min')||0,max:+qs.get('max')||0,rooms:+qs.get('rooms')||0,type:types.includes(qs.get('type'))?qs.get('type'):'',
- auto:qs.has('auto'),features:qs.getAll('feature').filter(f=>amenities.includes(f)),sort:qs.get('sort')||''}
-if(!nights(state.start,state.end)||state.start<today())state.start=state.end=''
+const state=fromQuery(qs)
+const found=(s=state)=>matching(listings(),s,place,(id,a,b)=>store.available(id,a,b))
+function updateGuests(n){
+  state.guests=n
+  if(!state.pick&&guestIntent(state.q)&&guestIntent(state.q)!==n){
+    state.q=withoutGuestIntent(state.q)
+    if($('#query'))$('#query').value=state.q
+  }
+}
+function carryStay(parent){
+  const stay=new URLSearchParams()
+  if(state.start){stay.set('start',state.start);stay.set('end',state.end)}
+  if(state.guests!==2)stay.set('guests',state.guests)
+  for(const link of parent.querySelectorAll('.linklist a,a[data-stay],a[href="izbrannoe/"]')){
+    link.dataset.stay??=link.getAttribute('href')
+    link.setAttribute('href',link.dataset.stay+(stay.size?'?'+stay:''))
+  }
+}
 const savedKey=()=>'favs:'+(server?'pc:':'demo:')+(store.user()?.login||'guest')
 const saved=()=>new Set(preference(savedKey(),undefined,true)||[])
 const listings=()=>store.listings().filter(h=>h.active)
 function saveQuery(){
   const params=new URLSearchParams()
   if(!home&&propertyId&&page==='detail')params.set('id',propertyId)
-  for(const k of ['q','guests','start','end','min','max','rooms','type','sort','auto'])
+  for(const k of ['q','pick','guests','start','end','min','max','rooms','type','sort','auto'])
     if(state[k]&&!(k==='guests'&&state.guests===2))params.set(k,state[k])
   state.features.forEach(f=>params.append('feature',f))
   const path=location.pathname+(params.size?'?'+params:'')
@@ -50,15 +65,17 @@ function toast(text){
   toastTimer=setTimeout(()=>el.hidden=true,3500)
 }
 function modal(title,contents,cls=''){
-  repaintCalendar=null
+  repaintCalendar=repaintFilters=null
   const replacing=popup.open
   popup.className=cls
   popup.innerHTML=`<button class="close" aria-label="Закрыть" data-action="close">${i('close',23)}</button>
     <h2 id="dialog-title" class="${cls==='viewer'?'sr':''}">${e(title)}</h2>${contents}<div role="alert" class="error"></div>`
+  carryStay(popup)
   if(!replacing)popup.showModal()
   else glide(popup,[{opacity:.72,transform:'translateY(5px)'},{opacity:1,transform:'none'}],145)
   popup.scrollTop=0
-  popup.querySelector('input:not([type=checkbox]),select,[data-focus]')?.focus({preventScroll:true})
+  if(cls==='refine')popup.querySelector('.close').focus({preventScroll:true})
+  else popup.querySelector('[data-focus],input:not([type=checkbox]),select')?.focus({preventScroll:true})
 }
 function fail(err){
   if(popup.open){
@@ -73,29 +90,36 @@ const catalogLink='<a href="./" class="primary">К выбору жилья</a>'
 const loginBtn='<button class="primary" data-action="account">Войти</button>'
 const manageLink='<a href="admin/" class="primary">Открыть админку</a>'
 const close=()=>popup.close()
-const selected=()=>[state.type,state.min?'от '+money(state.min):'',state.max?'до '+money(state.max):'',state.rooms?plural(state.rooms,'комната','комнаты','комнат'):'',...state.features,state.auto?'Мгновенно':''].filter(Boolean)
 function results(){
-  const candidates=listings().filter(h=>matches(h,place))
-  const exact=candidates.find(h=>state.q&&h.title.toLowerCase()===state.q.toLowerCase())
-  const list=(exact?[exact]:search(candidates,state.q)).filter(h=>
-    h.guests>=state.guests&&h.price>=state.min&&(!state.max||h.price<=state.max)&&
-    (!state.type||state.type===h.type)&&(!state.rooms||state.rooms===h.rooms)&&(!state.auto||h.auto)&&
-    state.features.every(f=>h.features.includes(f))&&(!state.start||store.available(h.id,state.start,state.end)))
+  const list=found()
   const sort={low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,area:(a,b)=>b.size-a.size,many:(a,b)=>b.guests-a.guests}
   if(Object.hasOwn(sort,state.sort))list.sort(sort[state.sort])
-  const filters=selected(),count=plural(list.length,'вариант','варианта','вариантов')
-  const tags=[state.q,state.start?dates(state.start,state.end):'',state.guests!==2?persons(state.guests):'',...filters].filter(Boolean)
+  const filters=selection(state),count=plural(list.length,'вариант','варианта','вариантов')
   const favorites=saved()
-  const key=JSON.stringify([list,state,[...favorites]])
-  if(lastResults===key)return
+  const key=JSON.stringify([list,state])
+  if(lastResults===key){
+    for(const el of $('#grid').querySelectorAll('[data-fav]')){
+      const liked=favorites.has(el.dataset.fav)
+      if(el.getAttribute('aria-pressed')!==String(liked)){
+        el.setAttribute('aria-pressed',String(liked))
+        el.setAttribute('aria-label',(liked?'Убрать из избранного':'В избранное')+' — '+el.closest('article').querySelector('h3').textContent)
+      }
+    }
+    return
+  }
   const preserve=$('#grid')?.querySelector('.listing:focus-within [data-fav]:focus')?.dataset.fav
   const animate=!!lastResults
   lastResults=key
-  $('#heading').textContent=tags.length?'Найдено: '+count:place||state.sort?'Варианты жилья':'Популярное жильё'
-  $('#filter-label').textContent='Фильтры'+(filters.length?' · '+filters.length:'')
+  $('#heading').textContent=filters.html?'Найдено: '+count:place||state.sort?'Варианты жилья':'Популярное жильё'
+  const filterButton=$('[data-action="filters"]')
+  filterButton.dataset.count=filters.count||''
+  filterButton.setAttribute('aria-label',filters.count?'Фильтры, выбрано '+filters.count:'Фильтры')
   $('#total').textContent=count
-  $('#applied').innerHTML=tags.length?tags.map(t=>'<span>'+e(t)+'</span>').join('')+'<button data-action="reset" class="clean">Сбросить всё</button>':''
-  $('#grid').innerHTML=list.map(h=>card(h,favorites.has(h.id),state)).join('')||
+  $('#applied').innerHTML=filters.html
+  // Оставляем сгенерированные при сборке карточки при первом открытии демокаталога.
+  const initial=!server&&!animate&&!filters.html&&!state.sort&&!favorites.size&&
+    list.length===$('#grid').childElementCount&&list.every((h,index)=>h.id===$('#grid').children[index].dataset.id&&JSON.stringify(h)===JSON.stringify(homes.find(item=>item.id===h.id)))
+  if(!initial)$('#grid').innerHTML=list.map(h=>card(h,favorites.has(h.id),state)).join('')||
     empty('Не нашли подходящего жилья','Попробуйте другие даты или уберите часть фильтров.',place?catalogLink:'<button data-action="reset" class="primary">Показать всё жильё</button>')
   if(preserve)document.querySelector('[data-fav="'+preserve+'"]')?.focus({preventScroll:true})
   if(animate)glide($('#grid'),[{opacity:.5,transform:'translateY(7px)'},{opacity:1,transform:'none'}])
@@ -107,17 +131,19 @@ function changeResults(scroll=false){
   render()
   if(scroll){
     const top=$('.tools').getBoundingClientRect().top
-    if(top>innerHeight*.46||top<0)window.scrollBy(0,top-24)
+    if(top>innerHeight*.46||top<0)window.scrollBy({top:top-24,behavior:motion.matches?'smooth':'instant'})
   }
 }
 function setupSearch(){
   const query=$('#query'), hints=$('#suggestions')
-  query.value=state.q
-  let index=-1,choices=[]
+  if(!query.value)query.value=state.q
+  let index=-1,choices=[],hintTimer
   function collapse(){
     hints.hidden=true;query.setAttribute('aria-expanded','false');query.removeAttribute('aria-activedescendant')
   }
   function open(){
+    clearTimeout(hintTimer)
+    if(!store)return
     index=-1
     choices=suggest(listings(),query.value.trim())
     hints.innerHTML=choices.map((c,k)=>`<div id="suggest-${k}" data-suggestion="${k}" role="option" aria-selected="false">${i('pin',18)}${e(c)}</div>`).join('')||
@@ -125,13 +151,26 @@ function setupSearch(){
     hints.hidden=false;query.setAttribute('aria-expanded','true')
   }
   function select(k){
-    if(choices[k])query.value=choices[k]
+    if(choices[k]){
+      const chosen=choices[k]
+      const exact=listings().find(h=>h.title===chosen)
+      query.dataset.pick=exact?.id||''
+      const count=(!exact&&guestIntent(chosen))||guestIntent(query.value)
+      if(count)$('#guest-label').textContent=persons(count)
+      query.dataset.count=count||''
+      query.value=chosen
+    }
     collapse()
   }
-  query.addEventListener('input',open)
+  query.addEventListener('input',()=>{
+    delete query.dataset.pick
+    delete query.dataset.count
+    $('#guest-label').textContent=persons(guestIntent(query.value)??state.guests)
+    open()
+  })
   query.addEventListener('focus',open)
   query.addEventListener('click',open)
-  query.addEventListener('blur',()=>setTimeout(collapse,140))
+  query.addEventListener('blur',()=>{hintTimer=setTimeout(collapse,160)})
   query.addEventListener('keydown',ev=>{
     if(ev.key==='Escape'){collapse();return}
     if(hints.hidden||!choices.length)return
@@ -145,27 +184,50 @@ function setupSearch(){
   })
   hints.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')ev.preventDefault()})
   hints.addEventListener('click',ev=>select(ev.target.closest('[data-suggestion]')?.dataset.suggestion))
-  $('#finder').onsubmit=ev=>{
+  $('#finder').onsubmit=async ev=>{
     ev.preventDefault();collapse();query.blur()
-    state.q=query.value.trim()
+    if(!store)await ready
+    if(!store)return toast('Подключитесь к серверу или откройте демо.')
+    const q=query.value.trim()
+    state.pick=query.dataset.pick??(q===state.q?state.pick:'')
+    state.q=q
+    state.guests=Number(query.dataset.count)||(!state.pick&&guestIntent(q))||state.guests
+    delete query.dataset.count
+    delete query.dataset.pick
     if(place&&state.q){
       const dest=new URL('./',document.baseURI)
       saveQuery();dest.search=location.search;location.assign(dest);return
     }
     changeResults(true)
   }
-  $('#sort').onchange=ev=>{state.sort=ev.target.value;changeResults()}
+  $('#sort').onchange=ev=>{state.sort=ev.target.value;if(store)changeResults()}
+  return ()=>{if(document.activeElement===query)open()}
 }
 function filters(){
-  const opts=(values,chosen)=>values.map(x=>`<option ${x===chosen?'selected':''}>${e(x)}</option>`).join('')
-  modal('Фильтры',`<form id="filters"><div class="pair">
-    <label>Цена от, ₽<input type="number" name="min" min="0" max="1000000" value="${state.min||''}" placeholder="0"></label>
-    <label>До, ₽ за ночь<input type="number" name="max" min="1" max="1000000" value="${state.max||''}" placeholder="Любая"></label>
-    <label>Тип жилья<select name="type"><option value="">Любой</option>${opts(types,state.type)}</select></label>
-    <label>Комнаты<select name="rooms"><option value="">Любые</option>${opts([...new Set(listings().map(h=>h.rooms))].sort((a,b)=>a-b),state.rooms)}</select></label></div>
-    <div class="ticklist">${amenities.map(f=>`<label><input type="checkbox" name="feature" value="${e(f)}" ${state.features.includes(f)?'checked':''}>${e(f)}</label>`).join('')}
-    <label><input type="checkbox" name="auto" ${state.auto?'checked':''}>Мгновенно</label></div>
-    <div class="row"><button type="button" class="clean" data-action="reset-filters">Сбросить</button><button type="submit" class="primary">Показать жильё</button></div></form>`)
+  modal('Фильтры',filterForm(state,listings()),'refine')
+  repaintFilters=watchFilters($('#filters'),opts=>found({...state,...opts}).length)
+}
+function removeCondition({drop,value}){
+  const pos=Array.from($('#applied').querySelectorAll('[data-drop]')).findIndex(b=>b.dataset.drop===drop&&b.dataset.value===value)
+  if(drop==='feature')state.features=state.features.filter(item=>item!==value)
+  else if(drop==='guests')updateGuests(2)
+  else if(drop==='start')state.start=state.end=''
+  else if(drop==='q')state.q=state.pick=''
+  else if(['auto','min','max','type','rooms'].includes(drop))state[drop]=fromQuery(new URLSearchParams())[drop]
+  restoreInput()
+  changeResults()
+  const focus=$('#applied').querySelectorAll('[data-drop]')
+  ;(focus[Math.min(pos,focus.length-1)]||$('[data-action=filters]')).focus({preventScroll:true})
+}
+function restoreInput(){
+  const query=$('#query')
+  if(!query)return
+  query.value=state.q
+  delete query.dataset.pick
+  delete query.dataset.count
+  $('#suggestions').hidden=true
+  query.setAttribute('aria-expanded','false')
+  query.removeAttribute('aria-activedescendant')
 }
 let reserveObserver
 function detailView(){
@@ -197,24 +259,44 @@ function detailView(){
   $('.mobile-book strong').textContent=money(h.price*(count&&ok?count:1))
   $('.mobile-book small').textContent=count&&ok?'за '+duration(count):'за ночь'
 }
+const expiry=new Intl.DateTimeFormat('ru',{timeZone:'Asia/Magadan',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+const status={pending:'На рассмотрении',confirmed:'Подтверждено',cancelled:'Отменено',rejected:'Отклонено',expired:'Время истекло',completed:'Завершено'}
+function trip(b,h){
+  const active=['pending','confirmed'].includes(b.status)
+  const id=e(b.id),title=e(b.homeTitle||h?.title||b.homeId)
+  return `<article class="trip" aria-labelledby="stay-${id}">
+    ${h?`<a class="trip-photo" href="${e(url(h))}" aria-label="Открыть объявление «${e(h.title)}»"><img loading="lazy" src="${e(pic(h.photos[0],true))}" alt=""></a>`:''}
+    <div class="trip-info">
+      <div class="trip-label"><span class="status ${e(b.status)}">${status[b.status]}</span> <span>Бронь № ${e(b.id.slice(0,8))}</span></div>
+      <h2 id="stay-${id}">${title}</h2>
+      <p class="stay-meta">${persons(b.guests)} на ${duration(nights(b.start,b.end))}. Время Магадана</p>
+      <div class="journey"><div><small>Заезд с 14:00</small><time datetime="${e(b.start)}">${day(b.start,true)}</time></div>
+      <span aria-hidden="true">${i('wave',20)}</span>
+      <div><small>Выезд до 12:00</small><time datetime="${e(b.end)}">${day(b.end,true)}</time></div></div>
+      ${b.status==='pending'?`<p class="deadline">Ждём ответ до ${expiry.format(new Date(b.expiresAt))}. Тестовая оплата подтвердит бронь сразу.</p>`:''}
+    </div>
+    <div class="trip-actions">
+      <div class="trip-sum"><strong>${money(b.total)}</strong>${b.paid?'<span>Оплачено</span>':active?'<small>Без оплаты</small>':''}</div>
+      ${active?`<div class="choices">${!b.paid?`<button class="secondary" data-pay="${id}">Оплатить</button>`:''}
+        ${b.status==='confirmed'?`<button class="outline" data-ics="${id}" title="Скачать событие .ics">${i('calendar',18)}В календарь</button>`:''}
+        <button class="cancel-trip" data-cancel="${id}">Отменить бронь</button></div>`:''}
+    </div>
+  </article>`
+}
 function trips(user){
-  if(!user){root.innerHTML='<h1>Мои брони</h1>'+empty('Войдите, чтобы увидеть поездки','Здесь можно проверить статус, оплатить заявку или отменить бронь.',loginBtn);lastTrips='';return}
-  if(user.admin){root.innerHTML=empty('Брони гостей','Все заявки собраны в панели управления.',manageLink);return}
-  const list=store.list(), all=listings()
-  const key=JSON.stringify([list,all])
+  const list=user&&!user.admin?store.list():[]
+  const all=list.length?listings():[]
+  const key=JSON.stringify([user,list,all])
   if(lastTrips===key)return
   lastTrips=key
-  const status={pending:'На рассмотрении',confirmed:'Подтверждено',cancelled:'Отменено',rejected:'Отклонено',expired:'Время истекло',completed:'Завершено'}
-  root.innerHTML='<h1>Мои брони</h1>'+(list.map(b=>{
-    const h=all.find(x=>x.id===b.homeId),active=['pending','confirmed'].includes(b.status)
-    return `<article class="trip">
-    ${h?`<a href="${e(url(h))}"><img src="${e(pic(h.photos[0],true))}" alt=""></a>`:''}
-    <div><h2>${e(h?.title||b.homeTitle||b.homeId)}</h2>
-    <p>${dates(b.start,b.end)}, ${persons(b.guests)} · ${money(b.total)}</p>
-    <p class="status ${b.status}">${status[b.status]}${b.paid?' · Оплачено':active?' · Без оплаты':''}</p>
-    ${b.status==='pending'?`<p class="hint">Подтверждение до ${new Date(b.expiresAt).toLocaleTimeString('ru',{timeZone:'Asia/Magadan',hour:'2-digit',minute:'2-digit'})} по Магадану</p>`:''}</div>
-    ${active?`<div class="choices">${!b.paid?`<button class="secondary" data-pay="${b.id}">Оплатить</button>`:''}<button class="outline" data-cancel="${b.id}">Отменить бронь</button></div>`:''}</article>`
-  }).join('')||empty('Здесь появятся ваши поездки','Выберите жильё и укажите даты заезда и выезда.',catalogLink))
+  if(!user){root.innerHTML='<h1>Мои брони</h1>'+empty('Войдите, чтобы увидеть поездки','Здесь можно проверить статус, оплатить заявку или отменить бронь.',loginBtn);return}
+  if(user.admin){root.innerHTML=empty('Брони гостей','Все заявки собраны в панели управления.',manageLink);return}
+  const active=[],past=[]
+  for(const b of list)(['pending','confirmed'].includes(b.status)?active:past).push(b)
+  active.sort((a,b)=>a.start.localeCompare(b.start))
+  const show=bookings=>bookings.map(b=>trip(b,all.find(x=>x.id===b.homeId))).join('')
+  root.innerHTML='<h1>Мои брони</h1>'+(list.length?show(active)+(past.length?'<h2 class="trip-history">История</h2>'+show(past):''):
+    empty('Здесь появятся ваши поездки','Выберите жильё и укажите даты заезда и выезда.',catalogLink))
 }
 async function admin(user){
   if(!user?.admin){
@@ -235,25 +317,31 @@ function render(){
   const count=saved().size
   $('#fav-count').hidden=!count;$('#fav-count').textContent=count
   if(page==='catalog')results()
+  if(page!=='admin')carryStay(document)
   if(page==='detail')detailView()
   if(page==='bron')trips(user)
   if(page==='izbrannoe'){
     const set=saved(), list=listings().filter(h=>set.has(h.id))
     if(JSON.stringify(list)===lastSaved)return
     lastSaved=JSON.stringify(list)
-    root.innerHTML='<h1>Избранное</h1><div class="grid">'+(list.map(h=>card(h,true)).join('')||
+    root.innerHTML='<h1>Избранное</h1><div class="grid">'+(list.map(h=>card(h,true,state)).join('')||
       empty('Сохраните понравившееся жильё','Нажмите на сердечко на фото, чтобы вернуться к объявлению позже.',catalogLink))+'</div>'
   }
   if(page==='admin')admin(user).catch(fail)
   if($('#date-label'))$('#date-label').textContent=dates(state.start,state.end)
-  if($('#guest-label'))$('#guest-label').textContent=persons(state.guests)
+  if($('#guest-label')){
+    const query=$('#query')
+    const draft=Number(query?.dataset.count)||(query&&!query.dataset.pick&&guestIntent(query.value))
+    $('#guest-label').textContent=persons(draft||state.guests)
+  }
 }
 
 function auth(register=false){
   modal(register?'Регистрация':'Вход в Бухту',`<p class="hint">${server?'Сервер на этом ПК. Для теста используйте вымышленные данные.':'Демоверсия. Придумайте тестовый логин и отдельный пароль. Профиль останется в этом браузере.'}</p>
     <form id="auth" autocomplete="off" data-type="${register?'register':'login'}">
     <label>Логин<input name="login" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="3" maxlength="24" placeholder="От 3 символов" required></label>
-    <label>Пароль<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="100" placeholder="От 8 символов" required></label>
+    <div class="secret"><label>Пароль<input name="password" type="password" autocomplete="${server&&!register?'current-password':'new-password'}" minlength="8" maxlength="100" placeholder="От 8 символов" required></label>
+      <button type="button" data-action="reveal" aria-label="Показать пароль" aria-pressed="false">${i('eye')}</button></div>
     <button type="submit" class="primary full">${register?'Зарегистрироваться':'Войти'}</button></form>
     <button class="switch" data-action="${register?'signin':'signup'}">${register?'У меня уже есть аккаунт':'Создать аккаунт'}</button>
     ${server?'':'<button class="switch" data-action="mode">Подключить сервер на ПК</button>'}`)
@@ -294,9 +382,9 @@ function datePicker(){
   modal('Даты поездки','<div class="calendar"></div>','cal')
   repaintCalendar=calendar(popup,state,(a,b)=>!propertyId||store.available(propertyId,a,b),(a,b)=>{
     state.start=a;state.end=b;close();changeResults()
-  })
+  },()=>current?.price)
 }
-function guests(count=state.guests){
+function guests(count=Number($('#query')?.dataset.count)||guestIntent($('#query')?.value)||state.guests){
   guestCount=count
   const limit=current?.guests||20
   modal('Гости',`<div class="row"><span>Всего гостей</span><div class="inline">
@@ -338,18 +426,19 @@ async function finish(paid){
   const pending=booking.status==='pending'
   modal(paid?'Оплата прошла':pending?'Заявка отправлена':'Бронь подтверждена',
    `<p>${pending?'Даты зарезервированы на 15 минут. Статус можно проверить в разделе «Мои брони».':paid?'Бронь подтверждена автоматически. Реального списания не было.':'Вариант с мгновенным подтверждением. Оплатить можно в разделе «Мои брони».'}</p>
-    <p class="sub">${e(booking.homeTitle||h?.title)}</p>
+    <p class="sub">${e(booking.homeTitle||h?.title)}</p><p class="hint">Бронь № ${e(booking.id.slice(0,8))}</p>
     <p>${dates(start,end)}, ${money(booking.total)}</p><a data-focus class="primary full" href="bron/">Мои брони</a>`)
 }
 function slides(el,number){
   const h=listings().find(x=>x.id===el.dataset.gallery)
   if(!h)return
   const next=(number+h.photos.length)%h.photos.length
+  const old=Number(el.dataset.index)
+  if(old===next)return
   el.dataset.index=next
   const photo=el.querySelector('.photo')
   const before=photo.cloneNode(false)
-  const fromRight=number>Number(photo.dataset.index||0)
-  photo.dataset.index=String(next)
+  const fromRight=number>old
   if(motion.matches&&photo.complete){
     el.querySelector('.fading')?.remove()
     before.classList.add('fading');before.alt='';before.setAttribute('aria-hidden','true')
@@ -366,7 +455,9 @@ function slides(el,number){
   }
   photo.src=pic(h.photos[next],!el.classList.contains('large'));photo.alt=h.title+', фото '+(next+1)
   el.querySelectorAll('.dots b').forEach((dot,k)=>dot.classList.toggle('on',k===next))
-  if(el.classList.contains('large'))document.querySelectorAll('[data-photo]').forEach((t,k)=>t.setAttribute('aria-pressed',String(k===next)))
+  const position=el.querySelector('.photo-position')
+  if(position)position.textContent=(next+1)+' / '+h.photos.length
+  if(el.classList.contains('large')&&!el.closest('.viewer'))document.querySelectorAll('[data-photo]').forEach((t,k)=>t.setAttribute('aria-pressed',String(k===next)))
 }
 function toggleFavorite(button){
   const id=button.dataset.fav,set=saved()
@@ -380,7 +471,6 @@ function toggleFavorite(button){
   if(button.querySelector('span'))button.querySelector('span').textContent=chosen?'В избранном':'В избранное'
   $('#fav-count').hidden=!set.size;$('#fav-count').textContent=set.size
   if(page==='izbrannoe')render()
-  if(page==='catalog')lastResults=''
   toast(chosen?'Добавлено в избранное':'Удалено из избранного')
 }
 async function logout(){
@@ -388,6 +478,13 @@ async function logout(){
 }
 const actions={
   account,help,mode,menu,close,filters,reserve,logout,
+  reveal:()=>{
+    const input=$('#auth [name=password]'),btn=$('#auth [data-action=reveal]')
+    const visible=input.type==='password'
+    input.type=visible?'text':'password'
+    btn.setAttribute('aria-pressed',String(visible))
+    btn.innerHTML=i(visible?'conceal':'eye')
+  },
   mobile:()=>{ if(!state.start||state.guests>current.guests||!store.available(current.id,state.start,state.end))reserve()
     else $('.reserve').scrollIntoView({behavior:motion.matches?'smooth':'instant',block:'center'}) },
   collections:()=>modal('Подборки жилья','<div class="linklist">'+Object.entries(places).filter(([key])=>key).map(([key,[name]])=>`<a href="${key}/">${collectionArt(key)}${name}</a>`).join('')+'</div>'),
@@ -401,10 +498,26 @@ const actions={
     location.reload()
   },
   disconnect:async()=>{try{await store?.logout()}finally{preference('connected',false);location.reload()}},
-  reset:()=>{Object.assign(state,{q:'',guests:2,start:'',end:'',min:0,max:0,rooms:0,type:'',auto:false,features:[],sort:''});$('#query').value='';changeResults()},
-  'reset-filters':()=>{Object.assign(state,{min:0,max:0,rooms:0,type:'',auto:false,features:[]});close();changeResults()},
+  reset:()=>{Object.assign(state,fromQuery(new URLSearchParams()));restoreInput();changeResults();$('[data-action=filters]').focus({preventScroll:true})},
+  'reset-filters':()=>{
+    const form=$('#filters')
+    for(const el of form.elements){
+      if(el.type==='radio')el.checked=el.value===''||el.value==='0'
+      if(el.type==='checkbox')el.checked=false
+      if(el.type==='number')el.value=''
+    }
+    repaintFilters()
+    form.querySelector('.filter-body').scrollTop=0
+  },
   fewer:()=>guests(guestCount-1),more:()=>guests(guestCount+1),
-  'set-guests':()=>{state.guests=guestCount;close();changeResults()},
+  'set-guests':()=>{
+    const q=$('#query')
+    if(q){
+      delete q.dataset.count
+      if(!q.dataset.pick&&guestIntent(q.value)&&guestIntent(q.value)!==guestCount)q.value=withoutGuestIntent(q.value)
+    }
+    updateGuests(guestCount);close();changeResults()
+  },
   checkout:()=>pay(),fail:()=>pay(true),pay:()=>finish(true),request:()=>finish(false),
   cancel:async()=>{await store.change(checkout.id,'cancel');checkout=null;close();render();toast('Бронь отменена. Даты снова доступны.')},
   reload:()=>location.reload()
@@ -412,10 +525,13 @@ const actions={
 
 async function busy(btn,fn){
   if(btn.disabled)return
-  btn.disabled=true
-  try{await fn()}catch(err){fail(err);await sync()}finally{btn.disabled=false}
+  try{
+    const pending=fn()
+    if(pending?.then){btn.disabled=true;try{await pending}finally{btn.disabled=false}}
+  }catch(err){fail(err);await sync()}
 }
-document.addEventListener('click',event=>{
+let waitingClick
+document.addEventListener('click',async event=>{
   if(event.target===popup){
     const b=popup.getBoundingClientRect()
     if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)close()
@@ -425,17 +541,32 @@ document.addEventListener('click',event=>{
   const btn=event.target.closest('button')
   if(!btn||btn.disabled)return
   const d=btn.dataset
+  if(!store&&!['close','mode','disconnect','reload'].includes(d.action)){
+    if(waitingClick)return
+    waitingClick=btn
+    btn.setAttribute('aria-busy','true')
+    await ready
+    btn.removeAttribute('aria-busy')
+    waitingClick=null
+    if(!store)return toast('Подключитесь к серверу или откройте демо.')
+    if(page==='detail'&&!current&&!btn.isConnected)return
+  }
   if(d.action&&Object.hasOwn(actions,d.action)){
-    if(!store&&!['close','mode','disconnect','reload'].includes(d.action))return toast('Проверьте соединение с сервером.')
     return busy(btn,actions[d.action])
   }
   if(!store)return
-  if(d.fav)toggleFavorite(btn)
+  if(d.drop)removeCondition(d)
+  else if(d.fav)toggleFavorite(btn)
   else if(d.slide){const el=btn.closest('.gallery');slides(el,+el.dataset.index+Number(d.slide))}
   else if(d.photo!==undefined)slides($('.large'),Number(d.photo))
   else if(d.zoom!==undefined)modal(current.title,gallery(current,true,+$('.large').dataset.index),'viewer')
   else if(d.dates!==undefined)datePicker()
   else if(d.guests!==undefined)guests()
+  else if(d.ics)return busy(btn,async()=>{
+    const {downloadStay}=await import('./trip.mjs')
+    const booking=store.list().find(b=>b.id===d.ics)
+    downloadStay(booking,listings().find(h=>h.id===booking?.homeId))
+  })
   else if(d.pay||d.cancel){
     checkout=store.list().find(x=>x.id===(d.pay||d.cancel))
     if(!checkout)return
@@ -456,7 +587,7 @@ popup.addEventListener('submit',event=>{
       if(continued){const resume=continued;continued=null;resume()}
     }else if(form.id==='filters'){
       if(get('max')&&Number(get('min'))>Number(get('max')))throw Error('Верхняя граница цены должна быть не ниже нижней.')
-      Object.assign(state,{min:+get('min'),max:+get('max'),type:get('type'),rooms:+get('rooms'),auto:data.has('auto'),features:data.getAll('feature')})
+      Object.assign(state,readFilters(data))
       close();changeResults()
     }else if(form.id==='password'){
       await store.changePassword(get('old'),get('next'));close();render();toast('Пароль изменён')
@@ -475,9 +606,21 @@ document.addEventListener('touchend',ev=>{
   touch=null
 },{passive:true})
 document.addEventListener('keydown',ev=>{
-  if(popup.open&&popup.classList.contains('viewer')&&['ArrowLeft','ArrowRight'].includes(ev.key)){
-    const el=popup.querySelector('.gallery');slides(el,+el.dataset.index+(ev.key==='ArrowLeft'?-1:1))
-  }
+  if(!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return
+  const el=popup.open?popup.querySelector('.viewer .gallery'):ev.target.closest('.gallery')||
+    (ev.target.closest('.thumbs')?$('.photos-info .gallery'):null)
+  if(!el)return
+  ev.preventDefault()
+  slides(el,Number(el.dataset.index)+(ev.key==='ArrowLeft'?-1:1))
+  if(ev.target.closest('.thumbs'))document.querySelector('[data-photo="'+el.dataset.index+'"]')?.focus()
+})
+popup.addEventListener('close',()=>{
+  if(popup.open)return
+  const enlarged=popup.querySelector('.viewer .gallery')
+  const original=$('.photos-info .gallery')
+  if(enlarged&&original)slides(original,Number(enlarged.dataset.index))
+  popup.replaceChildren()
+  repaintCalendar=repaintFilters=null
 })
 document.addEventListener('error',ev=>{
   const img=ev.target
@@ -485,7 +628,13 @@ document.addEventListener('error',ev=>{
     img.src='assets/bay-small.webp';img.alt='Фото жилья недоступно'
   }
 },true)
-window.addEventListener('popstate',()=>location.reload())
+window.addEventListener('popstate',()=>{
+  if(!store||!['catalog','detail'].includes(page))return
+  if(popup.open)close()
+  Object.assign(state,fromQuery(new URLSearchParams(location.search)))
+  restoreInput()
+  render()
+})
 function offline(message){
   const bar=$('#connection');bar.hidden=false
   bar.innerHTML=`${e(message)} <button data-action="reload" class="link">Повторить</button>${onPC?'':' · <button class="link" data-action="disconnect">Демо в браузере</button>'}`
@@ -496,10 +645,29 @@ async function sync(){
   try{
     const changed=await store.refresh()
     $('#connection').hidden=true
-    if(changed===false&&!popup.open&&page!=='admin'&&page!=='detail'&&page!=='catalog')return
+    const date=today()
+    if(date!==dayShown){
+      dayShown=date
+      if(state.start&&state.start<date){
+        state.start=state.end=''
+        saveQuery()
+        toast('Прошедшие даты сняты. Выберите новый период.')
+      }
+    }else if(changed===false&&!popup.open&&page!=='admin'&&page!=='catalog')return
     const key=JSON.stringify(store.user())
     if(accountKey!==key){accountKey=key;lastTrips='';lastResults=''}
     render()
+    if(popup.open&&checkout?.h&&popup.querySelector('[data-action="checkout"],[data-action="pay"]')){
+      const quoted=checkout
+      if(!current||current.price!==quoted.h.price||current.guests<quoted.guests||current.auto!==quoted.h.auto||
+        !store.available(quoted.h.id,quoted.start,quoted.end)){
+        checkout=null
+        modal('Условия изменились',`<p>${!current?'Объявление снято.':current.price!==quoted.h.price?
+          'Новая цена за ночь — '+money(current.price)+'. Проверьте итоговую сумму перед бронированием.':
+          'Проверьте условия и доступность выбранных дат ещё раз.'}</p><button class="primary full" data-action="close">Вернуться к выбору</button>`)
+      }
+    }
+    if(popup.open)repaintFilters?.()
     if(popup.open&&repaintCalendar){
       const focused=document.activeElement.dataset.day
       repaintCalendar(focused?'[data-day="'+focused+'"]':null,true)
@@ -508,16 +676,18 @@ async function sync(){
 }
 async function init(){
   try{
+    const restoreSearch=page==='catalog'?setupSearch():null
     if(server){
       const {createRemote}=await import('./remote.mjs')
       store=await createRemote(onPC?location.origin:undefined)
     }else store=createStore({homes})
-    if(page==='catalog')setupSearch()
+    accountKey=JSON.stringify(store.user())
     render()
+    restoreSearch?.()
     window.addEventListener('storage',sync)
     window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
     document.addEventListener('visibilitychange',sync)
     setInterval(sync,10000)
   }catch(err){offline(err.message)}
 }
-init()
+const ready=init()

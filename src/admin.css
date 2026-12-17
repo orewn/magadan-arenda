@@ -15,7 +15,7 @@
 }
 .adm-head,.adm-title,.adm-save,.adm-blocks>div {justify-content:space-between;gap:16px}
 .adm-head {flex-wrap:wrap;margin-block-end:20px}
-.adm-head h1 {font-size:clamp(28px,3vw,40px);letter-spacing:-.035em;line-height:1.15}
+.adm-head h1 {font-size:clamp(28px,3vw,40px);letter-spacing:-.035em;line-height:1.15;margin:0}
 .adm-btn,.adm-file>span {
   display:inline-flex;
   align-items:center;
@@ -125,6 +125,47 @@
 .adm-empty h2 {font-size:22px;line-height:1.3}
 .adm-empty p {color:var(--muted);margin-block-start:8px}
 
+.adm-week,.adm-range,.adm-jump,.adm-legend,.adm-legend span,#adm-night-details {
+  display:flex;align-items:center;gap:8px;
+}
+.adm-week {margin-block-start:18px;flex-wrap:wrap;gap:14px 22px}
+.adm-range {margin-inline-start:-8px;justify-content:space-between}
+.adm-range strong {min-width:170px;text-align:center;font-size:17px}
+.adm-jump input {
+  background:white;border:1px solid var(--adm-border);border-radius:10px;
+  min-height:44px;padding:7px 10px;font-size:16px;
+}
+.adm-legend {flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--muted);margin-inline-start:auto}
+.adm-legend span {gap:6px}
+.adm-legend i,.adm-schedule [data-night] {
+  display:grid;place-items:center;border-radius:8px;color:var(--muted);
+}
+.adm-legend i {width:24px;height:24px;border-radius:6px}
+.adm-legend svg {width:16px;height:16px}
+:is(.adm-schedule,.adm-legend) [data-state=free] {background:#f1f5fa;color:var(--muted)}
+:is(.adm-schedule,.adm-legend) [data-state=confirmed] {background:#d7f2e8;color:#096850}
+:is(.adm-schedule,.adm-legend) [data-state=pending] {background:#ffedcf;color:#894200}
+:is(.adm-schedule,.adm-legend) [data-state=closed] {background:#e0e6ef;color:#394a62}
+.adm-schedule [data-state=completed] {background:#edf4f2;color:#3d645c}
+.adm-schedule {table-layout:fixed;border-spacing:0;width:100%;font-size:15px}
+.adm-schedule thead {position:sticky;top:0;z-index:1;background:white}
+.adm-schedule th,.adm-schedule td {border-bottom:1px solid var(--line);padding:6px 2px}
+.adm-schedule th:first-child {width:28%;text-align:start;padding-inline:0 14px}
+.adm-schedule thead th,.adm-schedule small {font-size:13px;color:var(--muted);font-weight:600}
+.adm-schedule small {display:block;font-weight:500;margin-block-start:2px}
+.adm-schedule thead b {display:block;font-size:16px;color:var(--ink)}
+.adm-schedule [aria-current=date] {border-bottom:3px solid var(--blue)}
+.adm-schedule [aria-current=date],.adm-schedule [aria-current=date] b {color:var(--blue)}
+.adm-schedule [data-night] {
+  width:100%;min-height:44px;scroll-margin-top:72px;
+  border:2px solid transparent;
+}
+.adm-schedule [aria-expanded=true] {border-color:var(--blue)}
+.adm-schedule [data-night]:focus-visible {outline:3px solid var(--ink);outline-offset:-5px}
+.adm-night-info td {padding:0}
+#adm-night-details {padding:12px 16px;justify-content:space-between;background:var(--light);flex-wrap:wrap}
+#adm-night-details p {color:var(--muted);font-size:14px;margin-block-start:3px}
+
 .adm-dialog {
   width:min(760px,calc(100% - 32px));
   max-width:none;
@@ -176,6 +217,7 @@
 .adm-photo-note {display:inline-block;color:var(--muted);font-size:14px;margin-inline-start:10px}
 
 @media (hover:hover) {
+  .adm-schedule [data-night]:hover {border-color:var(--blue)}
   .adm-btn:enabled:hover {background:var(--light);color:var(--blue)}
   .adm-primary:enabled:hover {background:#0748aa;color:white}
   .adm-warn:enabled:hover,.adm-gallery [data-adm=remove]:hover {background:#fff1ed;color:var(--adm-danger)}
@@ -184,12 +226,24 @@
   .adm-switch .adm-btn:hover {background:transparent;color:var(--blue)}
 }
 @media (max-width:1100px) {
+  .adm-legend {width:100%;margin-inline-start:0}
   .adm-booking {grid-template-columns:1.4fr 1fr 1fr}
   .adm-booking .adm-actions {grid-column:2/-1}
   .adm-home {grid-template-columns:1.6fr .7fr 1fr}
   .adm-home .adm-actions {grid-column:2/-1}
 }
 @media (max-width:740px) {
+  .adm-week {gap:10px 16px}
+  .adm-schedule,.adm-schedule thead,.adm-schedule tbody {display:block}
+  .adm-schedule tr {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .adm-schedule thead th:first-child {display:none}
+  .adm-schedule th[scope=row] {width:100%;grid-column:1/-1;border:0;padding:12px 0 0}
+  .adm-schedule small {display:inline;margin-inline-start:6px}
+  .adm-schedule td {padding-inline:1px;padding-bottom:10px}
+  .adm-schedule .adm-night-info td {padding:0;grid-column:1/-1}
+  #adm-night-details {padding:12px}
+  .adm-night-info .adm-actions {justify-content:flex-start;gap:4px}
+  .adm-night-info .adm-btn {padding-inline:9px}
   .adm-home,.adm-booking {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .adm-property,.adm-booking>div:first-child,.adm-home .adm-actions,.adm-booking .adm-actions,.adm-order {grid-column:1/-1}
   .adm-row .adm-actions,.adm-order {justify-content:flex-start}
@@ -202,6 +256,17 @@
   .adm-row .adm-btn:not(.adm-tool) {padding-inline:12px}
 }
 @media (max-width:620px) {
+  .adm-wrap {padding-block-start:8px}
+  .adm-head {gap:8px;margin-block-end:8px}
+  .adm-switch {margin-block-end:12px}
+  .adm-filters {gap:8px}
+  .adm-week {margin-block-start:8px;gap:8px}
+  .adm-week:not([hidden])~.adm-list {margin-block-start:8px}
+  .adm-week:not([hidden])~.adm-hint {margin-block-start:8px}
+  .adm-range,.adm-jump {width:100%;margin:0}
+  .adm-range strong {font-size:15px;min-width:0;text-wrap:balance}
+  .adm-jump input {flex:1}
+  .adm-legend {display:grid;grid-template-columns:1fr 1.25fr;gap:6px}
   .adm-editor {margin:0;width:100%;height:100dvh;max-height:none;border-radius:0}
   .adm-form {height:100%;max-height:none}
   .adm-title,.adm-save {padding:10px 16px}
@@ -215,8 +280,15 @@
   .adm-dialog input[type=date] {appearance:none}
   .adm-body section+section {margin-block-start:18px;padding-block-start:18px}
 }
+@media (max-width:420px) {
+  .adm-switch {gap:8px;justify-content:space-between}
+  .adm-switch .adm-btn {font-size:13px}
+}
+@media (max-width:355px) {
+  .adm-switch span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 @media (max-width:390px) {
-  .adm-switch {gap:12px}
+  .adm-schedule small {display:block;margin-inline-start:0}
   .adm-switch .adm-btn {gap:4px}
   .adm-row .adm-actions {gap:4px}
   .adm-row .adm-btn:not(.adm-tool) {padding-inline:9px}
